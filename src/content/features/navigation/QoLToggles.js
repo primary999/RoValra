@@ -53,6 +53,7 @@ export function init() {
             FriendsAndFollowing: 2,
             Following: 2,
             Friends: 1,
+            TrustedFriends: 0.5,
             NoOne: 0,
         };
         const onlineToJoinMap = {
@@ -60,6 +61,7 @@ export function init() {
             FriendsFollowingAndFollowers: 'Followers',
             FriendsAndFollowing: 'Following',
             Friends: 'Friends',
+            TrustedFriends: 'TrustedFriends',
             NoOne: 'NoOne',
         };
         const joinToOnlineMap = {
@@ -67,7 +69,16 @@ export function init() {
             Followers: 'FriendsFollowingAndFollowers',
             Following: 'FriendsAndFollowing',
             Friends: 'Friends',
+            TrustedFriends: 'TrustedFriends',
             NoOne: 'NoOne',
+        };
+
+        // keeps linked privacy controls aligned before requests finish.
+        const setStatusDropdownValue = (status, value) => {
+            const dropdown = document.getElementById(
+                `rovalra-qol-${status}-dropdown`,
+            );
+            dropdown?.rovalraSetValue?.(value);
         };
 
         const tMap = {
@@ -254,36 +265,16 @@ export function init() {
                                 permissionLevels[currentOnlineStatus];
                             const joinLevel =
                                 permissionLevels[currentJoinStatus];
-                            const joinDropdownEl = document.getElementById(
-                                'rovalra-qol-joinStatus-dropdown',
-                            );
 
                             if (onlineLevel < joinLevel) {
                                 const newJoinValue =
                                     onlineToJoinMap[currentOnlineStatus];
-                                if (
-                                    joinDropdownEl &&
-                                    joinDropdownEl.rovalraSetValue
-                                ) {
-                                    await callRobloxApi({
-                                        subdomain: 'apis',
-                                        endpoint:
-                                            '/user-settings-api/v1/user-settings',
-                                        method: 'POST',
-                                        body: {
-                                            whoCanJoinMeInExperiences:
-                                                newJoinValue,
-                                        },
-                                    }).catch((e) =>
-                                        console.error(
-                                            'Failed to update join status',
-                                            e,
-                                        ),
-                                    );
-                                    joinDropdownEl.rovalraSetValue(
+                                if (newJoinValue) {
+                                    currentJoinStatus = newJoinValue;
+                                    setStatusDropdownValue(
+                                        'joinStatus',
                                         newJoinValue,
                                     );
-                                    currentJoinStatus = newJoinValue;
                                 }
                             }
                         } else if (isJoinStatus) {
@@ -294,17 +285,16 @@ export function init() {
                                 permissionLevels[currentJoinStatus];
                             const onlineLevel =
                                 permissionLevels[currentOnlineStatus];
-                            const onlineDropdownEl = document.getElementById(
-                                'rovalra-qol-onlineStatus-dropdown',
-                            );
 
                             if (joinLevel > onlineLevel) {
                                 const newOnlineValue =
                                     joinToOnlineMap[currentJoinStatus];
-                                if (
-                                    onlineDropdownEl &&
-                                    onlineDropdownEl.rovalraSetValue
-                                ) {
+                                if (newOnlineValue) {
+                                    currentOnlineStatus = newOnlineValue;
+                                    setStatusDropdownValue(
+                                        'onlineStatus',
+                                        newOnlineValue,
+                                    );
                                     await callRobloxApi({
                                         subdomain: 'apis',
                                         endpoint:
@@ -320,10 +310,6 @@ export function init() {
                                             e,
                                         ),
                                     );
-                                    onlineDropdownEl.rovalraSetValue(
-                                        newOnlineValue,
-                                    );
-                                    currentOnlineStatus = newOnlineValue;
                                 }
                             }
                         } else if (isPrivateServer) {
